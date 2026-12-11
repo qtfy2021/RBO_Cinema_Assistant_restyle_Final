@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Nutcracker, Closer Than Ever</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#06100d;color:#fff;font:16px/1.6 Inter,Helvetica,Arial,sans-serif;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:100vh;text-align:center;padding:24px}
+h1{font:400 clamp(28px,6vw,48px)/1.1 Georgia,serif;margin-bottom:16px}
+p{max-width:420px;margin-bottom:24px;color:#cfcac6}
+.loader{width:40px;height:40px;border:3px solid rgba(255,255,255,.2);
+  border-top-color:#c8102e;border-radius:50%;animation:spin .8s linear infinite;margin-bottom:20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn{display:inline-block;background:#c8102e;color:#fff;border:1px solid #c8102e;
+  padding:12px 28px;font-weight:600;text-decoration:none;border-radius:0}
+.btn:hover{background:#9e0b23;border-color:#9e0b23}
+.manual{display:flex;gap:12px;margin-top:20px}
+.manual a{color:#fff;text-decoration:underline;text-underline-offset:4px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="loader"></div>
+<h1>The Nutcracker</h1>
+<p>Detecting your device… If you are not redirected, choose a version below.</p>
+<div class="manual">
+  <a href="nutcracker-cinema-desktop.html">Desktop version</a>
+  <a href="nutcracker-cinema-mobile.html">Mobile version</a>
+</div>
+<script>
+(function(){
+  var ua = navigator.userAgent || '';
+  var screenWidth = window.innerWidth || screen.width;
+  var isMobileUA = /Android|iPhone|iPad|iPod|Windows Phone|BlackBerry|Opera Mini|Mobile/i.test(ua);
+  var isNarrowScreen = screenWidth <= 820;
+  var isMobile = isMobileUA || isNarrowScreen;
+  var target = isMobile ? 'nutcracker-cinema-mobile.html' : 'nutcracker-cinema-desktop.html';
+  var hash = location.hash;
+  if (hash && hash === '#m') {
+    target = 'nutcracker-cinema-mobile.html';
+  } else if (hash && hash === '#d') {
+    target = 'nutcracker-cinema-desktop.html';
+  }
+  location.replace(target + (location.search || ''));
+})();
+</script>
+</body>
+</html>

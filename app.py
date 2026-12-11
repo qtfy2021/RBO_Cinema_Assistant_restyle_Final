@@ -107,7 +107,7 @@ html,body,.stApp{font-family:var(--sans);color:var(--ink)}
 st.markdown(CSS, unsafe_allow_html=True)
 
 st.markdown(f"""<div class="rbo-bar"><img src="data:image/png;base64,{BOT_B64}" alt="">
-<div><b>RBO Cinema Guide</b><span>AI assistant</span></div></div>""", unsafe_allow_html=True)
+<div><b>RBO Cinema Guide</b><span>AI assistant · <a href="index.html" target="_blank" style="color:#c8102e;text-decoration:none">Open cinema page</a></span></div></div>""", unsafe_allow_html=True)
 
 # ---- Messages scroll inside a fixed-height box so the panel stays small
 box = st.container(height=440, border=False)
