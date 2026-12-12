@@ -26,7 +26,7 @@ CHAT_INJECT_CSS = """
 #rbo-chat-head span{font-size:.72rem;color:#cfcac6}
 #rbo-chat-close{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;line-height:1}
 #rbo-chat-body{flex:1;overflow-y:auto;padding:12px 16px;background:#f5f4f2}
-.rbo-msg{margin:8px 0;padding:10px 14px;border-radius:12px;max-width:85%;font-size:.9rem;line-height:1.5}
+.rbo-msg{margin:8px 4px;padding:10px 18px;border-radius:12px;max-width:85%;font-size:.9rem;line-height:1.5}
 .rbo-msg.bot{background:#fff;border-left:3px solid #c8102e;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .rbo-msg.user{background:#c8102e;color:#fff;margin-left:auto;border-radius:12px 12px 4px 12px}
 #rbo-chat-input{padding:10px 14px;background:#fff;border-top:1px solid #d6d3d0;display:flex;gap:8px}
