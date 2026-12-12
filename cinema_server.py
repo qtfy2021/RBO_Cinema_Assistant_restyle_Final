@@ -11,11 +11,12 @@ PORT = 8765
 
 CHAT_INJECT_CSS = """
 <style id="rbo-chat-css">
-.rbo-chat-toggle{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;align-items:center;gap:8px;
+.rbo-chat-toggle{position:fixed;right:18px;bottom:18px;z-index:40;display:flex;align-items:center;gap:8px;
   background:#000;color:#fff;border:1px solid #fff;border-radius:999px;padding:8px 16px 8px 8px;
   font:600 14px/1 var(--sans,Inter,Arial,sans-serif);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .rbo-chat-toggle:hover{background:#c8102e}
-.rbo-chat-toggle i{width:30px;height:30px;border-radius:50%;background:#c8102e;display:grid;place-items:center}
+.rbo-chat-toggle i{width:30px;height:30px;border-radius:50%;background:#c8102e;display:grid;place-items:center;
+  font:normal 700 12px/1 Arial}
 .rbo-chat-toggle:hover i{background:#000}
 .rbo-chat-panel{position:fixed;right:24px;bottom:90px;z-index:9998;width:380px;max-width:calc(100vw - 48px);
   height:520px;max-height:calc(100vh - 120px);background:#fff;border-radius:16px;
