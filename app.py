@@ -100,8 +100,8 @@ else:
 
 html_content = html_file.read_text(encoding="utf-8")
 
-html_content = html_content.replace('href="nutcracker-storybook.html"', 'href="#" data-nav="storybook"')
-html_content = html_content.replace('href="nutcracker-storybook.html#m"', 'href="#" data-nav="storybook"')
+html_content = html_content.replace('href="nutcracker-storybook.html"', 'href="#" data-storybook="1"')
+html_content = html_content.replace('href="nutcracker-storybook.html#m"', 'href="#" data-storybook="1"')
 html_content = html_content.replace('href="index.html#m"', 'href="#" data-nav="mobile"')
 html_content = html_content.replace('href="index.html#d"', 'href="#" data-nav="desktop"')
 html_content = html_content.replace('href="index.html#find"', 'href="#" data-nav="cinema"')
@@ -149,9 +149,30 @@ inject_js = """
         var pu=window.parent.location.href.split('?')[0];
         if(nav==='mobile')window.parent.location.href=pu+'?view=cinema&device=mobile';
         else if(nav==='desktop')window.parent.location.href=pu+'?view=cinema&device=desktop';
-        else if(nav==='storybook')window.parent.location.href=pu+'?view=storybook';
         else if(nav==='cinema')window.parent.location.href=pu+'?view=cinema';
       }catch(err){}
+    });
+  });
+
+  document.querySelectorAll('a[data-storybook]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault();
+      var ta=document.getElementById('storybook-content');
+      if(!ta)return;
+      var content=ta.value;
+      var overlay=document.createElement('div');
+      overlay.id='storybook-overlay';
+      overlay.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#000;';
+      var frame=document.createElement('iframe');
+      frame.style.cssText='width:100%;height:100%;border:none;';
+      frame.srcdoc=content;
+      overlay.appendChild(frame);
+      var backBtn=document.createElement('button');
+      backBtn.innerHTML='&larr; Back to Guide';
+      backBtn.style.cssText='position:fixed;top:12px;left:12px;z-index:100000;background:#c8102e;color:#fff;border:none;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;border-radius:6px;font-family:Inter,Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);';
+      backBtn.onclick=function(){overlay.remove();};
+      overlay.appendChild(backBtn);
+      document.body.appendChild(overlay);
     });
   });
 
@@ -225,6 +246,12 @@ inject_js = """
 """
 
 html_content = html_content.replace("</body>", inject_js + "\n</body>", 1)
+
+if view != "storybook":
+    storybook_raw = (BASE / "nutcracker-storybook.html").read_text(encoding="utf-8")
+    storybook_escaped = storybook_raw.replace("</textarea>", "&lt;/textarea&gt;")
+    storybook_tag = f'<textarea id="storybook-content" style="display:none">{storybook_escaped}</textarea>'
+    html_content = html_content.replace("</body>", storybook_tag + "\n</body>", 1)
 
 html(html_content, height=1400, scrolling=True)
 
