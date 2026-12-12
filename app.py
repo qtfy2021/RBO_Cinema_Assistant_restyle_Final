@@ -201,9 +201,9 @@ inject_js = """
   if(ctrl){
     var isMobile=window.innerWidth<700||document.body.clientWidth<700;
     if(isMobile){
-      ctrl.style.cssText='position:fixed;right:8px;bottom:8px;z-index:50;display:flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:160px;justify-content:flex-end';
+      ctrl.style.cssText='position:fixed;right:8px;bottom:8px;z-index:50;display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end';
     }else{
-      ctrl.style.style.cssText='position:fixed;right:18px;bottom:70px;z-index:50;display:flex;gap:8px;align-items:center;flex-wrap:nowrap';
+      ctrl.style.cssText='position:fixed;right:18px;bottom:70px;z-index:50;display:flex;gap:8px;align-items:center;flex-wrap:nowrap';
     }
     var toTopBtn=document.createElement('button');
     toTopBtn.textContent=isMobile?'Top':'To Top';
