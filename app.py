@@ -1,6 +1,5 @@
 """Streamlit entry point: embeds cinema page directly, chat assistant in sidebar."""
 import os
-import re
 import sys
 from pathlib import Path
 
@@ -27,15 +26,31 @@ section[data-testid="stMain"] iframe{width:100% !important;height:100vh !importa
 </style>
 """, unsafe_allow_html=True)
 
-html_file = BASE / "nutcracker-cinema-desktop.html"
+page = st.query_params.get("page", "desktop")
+
+page_files = {
+    "desktop": "nutcracker-cinema-desktop.html",
+    "mobile": "nutcracker-cinema-mobile.html",
+    "storybook": "nutcracker-storybook.html",
+}
+
+html_file = BASE / page_files.get(page, page_files["desktop"])
 html_content = html_file.read_text(encoding="utf-8")
 
-html_content = re.sub(
-    r'<style>\s*#aiFab.*?</script>',
-    '',
-    html_content,
-    flags=re.DOTALL,
-)
+link_fix_js = """<script>(function(){
+document.querySelectorAll('a[href]').forEach(function(a){
+  var h=a.getAttribute('href');
+  if(h.indexOf('nutcracker-storybook.html')===0){
+    a.addEventListener('click',function(e){e.preventDefault();window.parent.location.search='?page=storybook';});
+  }else if(h.indexOf('index.html#m')===0){
+    a.addEventListener('click',function(e){e.preventDefault();window.parent.location.search='?page=mobile';});
+  }else if(h.indexOf('index.html#d')===0||h.indexOf('index.html#find')===0){
+    a.addEventListener('click',function(e){e.preventDefault();window.parent.location.search='?page=desktop';});
+  }
+});
+})();</script>"""
+
+html_content = html_content.replace("</body>", link_fix_js + "</body>")
 
 components.html(html_content, width="100%", height=1080, scrolling=True)
 
