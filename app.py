@@ -60,15 +60,28 @@ st.markdown("""
 }
 [data-testid="stChatMessageContent"] a{color:#ff6b7d}
 [data-testid="stChatInput"]{
-  border:1px solid #333;border-radius:10px;background:#1a1a1a;
+  border:1px solid #333 !important;
+  border-radius:10px !important;
+  background:#1a1a1a !important;
+  padding:4px 8px !important;
+  margin:0 !important;
+}
+[data-testid="stChatInput"] > div{
+  padding:0 !important;
+  margin:0 !important;
 }
 [data-testid="stChatInput"] textarea,
 [data-testid="stSidebar"] textarea,
 [data-testid="stSidebar"] input[type="text"]{
   color:#fff !important;
   caret-color:#fff !important;
-  background-color:#1a1a1a !important;
+  background-color:transparent !important;
   font:400 .82rem/1.4 'Inter',sans-serif;
+  min-height:32px !important;
+  max-height:60px !important;
+  padding:6px 10px !important;
+  border:0 !important;
+  resize:none !important;
 }
 [data-testid="stChatInput"] textarea::placeholder,
 [data-testid="stSidebar"] textarea::placeholder,
@@ -201,9 +214,12 @@ inject_js = """
       ctrl.appendChild(aiFab);
       aiFab.style.position='static';
       aiFab.style.right='auto';
-
       aiFab.style.bottom='auto';
       aiFab.style.margin='0';
+      aiFab.style.boxShadow='none';
+      aiFab.style.borderRadius='0';
+      aiFab.style.padding='11px 18px';
+      aiFab.style.font='400 14px/1 Arial';
     }else{
       ctrl.appendChild(toTopBtn);
     }
