@@ -26,13 +26,14 @@ CHAT_INJECT_CSS = """
 #rbo-chat-head span{font-size:.72rem;color:#cfcac6}
 #rbo-chat-close{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;line-height:1}
 #rbo-chat-body{flex:1;overflow-y:auto;padding:12px 16px;background:#f5f4f2}
-.rbo-msg-row{display:flex;align-items:flex-start;gap:8px;margin:8px 4px}
+.rbo-msg-row{display:flex;align-items:flex-start;gap:10px;margin:8px 4px 8px 12px}
 .rbo-msg-row.bot{flex-direction:row}
 .rbo-msg-row.user{flex-direction:row-reverse}
-.rbo-avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;
-  justify-content:center;font-size:16px;line-height:1}
-.rbo-avatar.bot{background:#000;color:#fff}
-.rbo-avatar.user{background:#c8102e;color:#fff}
+.rbo-avatar{width:36px;height:36px;border-radius:50%;flex-shrink:0;overflow:hidden;
+  display:flex;align-items:center;justify-content:center}
+.rbo-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.rbo-avatar.bot{background:#000}
+.rbo-avatar.user{background:#c8102e}
 .rbo-msg{padding:10px 18px;border-radius:12px;max-width:80%;font-size:.9rem;line-height:1.5}
 .rbo-msg.bot{background:#fff;border-left:3px solid #c8102e;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .rbo-msg.user{background:#c8102e;color:#fff;border-radius:12px 12px 4px 12px}
@@ -59,7 +60,7 @@ CHAT_INJECT_HTML = """
     <button id="rbo-chat-close">&times;</button>
   </div>
   <div id="rbo-chat-body">
-    <div class="rbo-msg-row bot"><div class="rbo-avatar bot">&#129302;</div><div class="rbo-msg bot">Hi, I'm the RBO Cinema Guide. Ask me about productions, screenings, or what might suit you!</div></div>
+    <div class="rbo-msg-row bot"><div class="rbo-avatar bot"><img src="/assets/bot.png" alt="bot"></div><div class="rbo-msg bot">Hi, I'm the RBO Cinema Guide. Ask me about productions, screenings, or what might suit you!</div></div>
   </div>
   <div id="rbo-chat-input">
     <textarea id="rbo-chat-text" placeholder="Ask about a production or screening..." rows="1"></textarea>
@@ -88,7 +89,7 @@ CHAT_INJECT_JS = """
     row.className='rbo-msg-row '+(role==='user'?'user':'bot');
     var avatar=document.createElement('div');
     avatar.className='rbo-avatar '+(role==='user'?'user':'bot');
-    avatar.innerHTML=role==='user'?'&#128100;':'&#129302;';
+    avatar.innerHTML=role==='user'?'<img src="/assets/user.png" alt="user">':'<img src="/assets/bot.png" alt="bot">';
     var msg=document.createElement('div');
     msg.className='rbo-msg '+(role==='user'?'user':'bot');
     msg.textContent=content;
