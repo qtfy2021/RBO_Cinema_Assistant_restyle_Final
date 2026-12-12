@@ -27,6 +27,14 @@ st.set_page_config(page_title="RBO Cinema Guide", page_icon="🎭", layout="wide
 view = st.query_params.get("view", "cinema")
 device = st.query_params.get("device", "desktop")
 
+try:
+    ua = st.context.headers.get("User-Agent", "")
+    if "Mobile" in ua or "Android" in ua or "iPhone" in ua:
+        if device == "desktop":
+            device = "mobile"
+except:
+    pass
+
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@500;600&display=swap');
@@ -249,10 +257,10 @@ inject_js = """
             if(btns[i].offsetTop>btns[0].offsetTop+2){hasWrap=true;break;}
           }
           if(hasWrap){
-            ctrl.style.bottom='130px';
+            ctrl.style.bottom='160px';
           }
         }
-      },100);
+      },300);
     }
   }
 })();
