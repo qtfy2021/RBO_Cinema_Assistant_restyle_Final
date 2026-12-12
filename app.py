@@ -1,29 +1,69 @@
 """Streamlit app: RBO Cinema page with integrated AI chat assistant.
 
-Architecture (ref Final2):
-- Modified HTML written to temp file, rendered via st.iframe (src, not srcdoc)
-- Anchor links: scrollIntoView inside iframe
-- Storybook links: JS overlay (no Streamlit rerun)
-- Page links (mobile/desktop): target=_parent navigation
-- Chat assistant: Streamlit sidebar + aiFab/aiPanel in HTML
+Architecture (ref Final3):
+- Main area: cinema page via components.html (srcdoc)
+- Sidebar: AI chat assistant using native Streamlit chat components
+- aiFab button: opens Streamlit sidebar (local chat, not external iframe)
+- Nav links: target=_parent for page links, scrollIntoView for anchors
 """
 import os
+import re
 import sys
 from pathlib import Path
 
 import streamlit as st
+from streamlit.components.v1 import html
 
 sys.path.insert(0, str(Path(__file__).parent))
 import service
 
 BASE = Path(__file__).parent
-APP_PAGE = BASE / "_app_page.html"
 
 st.set_page_config(page_title="RBO Cinema Guide", page_icon="🎭", layout="wide",
                    initial_sidebar_state="collapsed")
 
 view = st.query_params.get("view", "cinema")
 device = st.query_params.get("device", "desktop")
+
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@500;600&display=swap');
+#MainMenu,footer,[data-testid="stHeader"],[data-testid="stToolbar"],
+[data-testid="stDecoration"]{display:none !important}
+.stApp{background:#fff}
+[data-testid="stMainBlockContainer"],.block-container{
+  max-width:100% !important;padding:0 !important;gap:0 !important;
+}
+[data-testid="stSidebar"]{background:#000}
+[data-testid="stSidebar"] *{color:#fff}
+[data-testid="stSidebar"] .stMarkdown h3{
+  font-family:'Lora',Georgia,serif;color:#fff;
+  border-bottom:2px solid #c8102e;padding-bottom:8px;
+}
+[data-testid="stChatMessage"]{
+  background:transparent !important;border:0;padding:.3rem 0;gap:.55rem;
+}
+[data-testid="stChatMessageAvatar"]{
+  width:30px;height:30px;min-width:30px;
+  border-radius:50% !important;overflow:hidden;margin-left:24px !important;
+}
+[data-testid="stChatMessageContent"]{
+  flex:0 1 auto;max-width:85%;
+  background:#1a1a1a;color:#fff;
+  border-radius:14px 14px 14px 4px;padding:.5rem .75rem;
+  font:400 .82rem/1.5 'Inter',sans-serif;
+}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) [data-testid="stChatMessageContent"]{
+  background:#c8102e;color:#fff;border-radius:14px 14px 4px 14px;
+}
+[data-testid="stChatMessageContent"] a{color:#ff6b7d}
+[data-testid="stChatInput"]{
+  border:1px solid #333;border-radius:10px;background:#1a1a1a;
+}
+[data-testid="stChatInput"] textarea{color:#fff;font:400 .82rem/1.4 'Inter',sans-serif}
+[data-testid="stChatInput"] button{background:#c8102e;color:#fff;border-radius:50%}
+</style>
+""", unsafe_allow_html=True)
 
 if view == "storybook":
     html_file = BASE / "nutcracker-storybook.html"
@@ -34,18 +74,38 @@ else:
 
 html_content = html_file.read_text(encoding="utf-8")
 
-html_content = html_content.replace('href="nutcracker-storybook.html"', 'href="#" data-storybook="1"')
-html_content = html_content.replace('href="nutcracker-storybook.html#m"', 'href="#" data-storybook="1"')
+html_content = html_content.replace('href="nutcracker-storybook.html"', 'href="/?view=storybook" target="_parent"')
+html_content = html_content.replace('href="nutcracker-storybook.html#m"', 'href="/?view=storybook" target="_parent"')
 html_content = html_content.replace('href="index.html#m"', 'href="/?view=cinema&amp;device=mobile" target="_parent"')
 html_content = html_content.replace('href="index.html#d"', 'href="/?view=cinema&amp;device=desktop" target="_parent"')
-html_content = html_content.replace('href="index.html#find"', 'href="#" data-back="1"')
+html_content = html_content.replace('href="index.html#find"', 'href="/?view=cinema" target="_parent"')
 
-storybook_raw = (BASE / "nutcracker-storybook.html").read_text(encoding="utf-8")
-storybook_escaped = storybook_raw.replace("</textarea>", "&lt;/textarea&gt;")
+html_content = re.sub(r'<aside id="aiPanel"[\s\S]*?</aside>', '', html_content)
+html_content = re.sub(r'#aiPanel\{[^}]*\}', '', html_content)
+html_content = re.sub(r'#aiPanel\.open\{[^}]*\}', '', html_content)
+html_content = re.sub(r'#aiPanel header\{[^}]*\}', '', html_content)
+html_content = re.sub(r'#aiPanel header button\{[^}]*\}', '', html_content)
+html_content = re.sub(r'#aiPanel iframe\{[^}]*\}', '', html_content)
+html_content = re.sub(r'@media \(prefers-reduced-motion:reduce\)\{#aiPanel\{[^}]*\}\}', '', html_content)
+html_content = re.sub(r"<script>\(function\(\)\{var f=document\.getElementById\('aiFab'[\s\S]*?</script>", '', html_content)
 
-nav_fix_js = """
+inject_js = """
 <script>
 (function(){
+  try{
+    var iframes=parent.document.querySelectorAll('iframe');
+    for(var i=0;i<iframes.length;i++){
+      try{if(iframes[i].contentWindow===window){
+        var f=iframes[i];
+        function setH(){f.style.height=parent.window.innerHeight+'px';f.setAttribute('height',parent.window.innerHeight);}
+        setH();
+        parent.window.addEventListener('resize',setH);
+        setInterval(setH,300);
+        break;
+      }}catch(e2){}
+    }
+  }catch(e){}
+
   document.querySelectorAll('a[href^="#"]').forEach(function(a){
     a.addEventListener('click',function(e){
       var id=a.getAttribute('href').slice(1);
@@ -53,77 +113,37 @@ nav_fix_js = """
       if(el){e.preventDefault();el.scrollIntoView({behavior:'smooth',block:'start'});}
     });
   });
-  document.querySelectorAll('a[data-storybook]').forEach(function(a){
-    a.addEventListener('click',function(e){
-      e.preventDefault();
-      var ta=document.getElementById('storybook-content');
-      if(!ta)return;
-      var content=ta.value;
-      var overlay=document.createElement('div');
-      overlay.id='storybook-overlay';
-      overlay.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#000;';
-      var frame=document.createElement('iframe');
-      frame.style.cssText='width:100%;height:100%;border:none;';
-      frame.srcdoc=content;
-      overlay.appendChild(frame);
-      var backBtn=document.createElement('button');
-      backBtn.innerHTML='&larr; Back to Guide';
-      backBtn.style.cssText='position:fixed;top:12px;left:12px;z-index:100000;background:#c8102e;color:#fff;border:none;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;border-radius:6px;font-family:Inter,Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);';
-      backBtn.onclick=function(){overlay.remove();};
-      overlay.appendChild(backBtn);
-      document.body.appendChild(overlay);
-    });
-  });
-  document.querySelectorAll('a[data-back]').forEach(function(a){
-    a.addEventListener('click',function(e){
-      e.preventDefault();
-      var ov=document.getElementById('storybook-overlay');
-      if(ov)ov.remove();
-    });
-  });
-  var ctrl=document.querySelector('.ctrl');
+
   var aiFab=document.getElementById('aiFab');
+  if(aiFab){
+    aiFab.onclick=function(e){
+      e.preventDefault();
+      try{
+        var s=window.parent.document.querySelector('[data-testid="stSidebar"]');
+        if(s){s.style.transform='none';s.style.transition='transform 0.3s ease';}
+      }catch(err){}
+    };
+  }
+
+  var ctrl=document.querySelector('.ctrl');
   if(ctrl&&aiFab){
     ctrl.appendChild(aiFab);
     aiFab.style.position='static';
     aiFab.style.right='auto';
     aiFab.style.bottom='auto';
   }
-  if(ctrl){
-    ctrl.style.bottom='70px';
-  }
+  if(ctrl){ctrl.style.bottom='70px';}
 })();
 </script>
 """
 
-storybook_template = f'<textarea id="storybook-content" style="display:none">{storybook_escaped}</textarea>'
+html_content = html_content.replace("</body>", inject_js + "\n</body>", 1)
 
-html_content = html_content.replace("</body>", nav_fix_js + storybook_template + "\n</body>", 1)
-
-APP_PAGE.write_text(html_content, encoding="utf-8")
-
-st.markdown("""
-<style>
-.stApp{padding-top:0 !important;background:#000 !important}
-.stApp > header,.stApp > footer,#MainMenu,
-[data-testid="stHeader"],[data-testid="stToolbar"],
-[data-testid="stDecoration"]{display:none !important}
-.stApp iframe{
-  position:fixed !important;
-  top:0 !important;left:0 !important;
-  width:100% !important;height:100vh !important;
-  border:none !important;z-index:1 !important;
-}
-[data-testid="stSkeleton"]{display:none !important}
-.stSpinner{display:none !important}
-</style>
-""", unsafe_allow_html=True)
-
-st.iframe(APP_PAGE, height="stretch")
+html(html_content, height=1400, scrolling=True)
 
 with st.sidebar:
-    st.title("RBO Cinema Guide")
-    st.caption("AI assistant")
+    st.markdown("### 🎭 RBO Cinema Guide")
+    st.caption("AI assistant for cinema screenings")
 
     if "messages" not in st.session_state:
         st.session_state.messages = []
@@ -131,20 +151,18 @@ with st.sidebar:
     bot_avatar = str(BASE / "assets" / "bot.png")
     user_avatar = str(BASE / "assets" / "user.png")
 
-    for msg in st.session_state.messages:
-        with st.chat_message(msg["role"],
-                              avatar=bot_avatar if msg["role"] == "assistant" else user_avatar):
-            st.write(msg["content"])
+    chat_box = st.container(height=420, border=False)
+    with chat_box:
+        for msg in st.session_state.messages:
+            with st.chat_message(msg["role"],
+                                  avatar=bot_avatar if msg["role"] == "assistant" else user_avatar):
+                st.write(msg["content"])
 
-    if prompt := st.chat_input("Ask about a production or screening"):
+    prompt = st.chat_input("Ask about a production or screening")
+    if prompt:
         st.session_state.messages.append({"role": "user", "content": prompt})
-        with st.chat_message("user", avatar=user_avatar):
-            st.write(prompt)
-
         api_key = st.secrets.get("ZHIPU_API_KEY") or os.environ.get("ZHIPU_API_KEY")
-
-        with st.chat_message("assistant", avatar=bot_avatar):
-            with st.spinner("Checking the guide..."):
-                reply, trace = service.run_chat(st.session_state.messages, api_key)
-            st.write(reply)
+        with st.spinner("Checking the guide..."):
+            reply, trace = service.run_chat(st.session_state.messages, api_key)
         st.session_state.messages.append({"role": "assistant", "content": reply})
+        st.rerun()
