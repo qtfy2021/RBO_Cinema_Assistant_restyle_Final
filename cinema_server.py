@@ -1,4 +1,4 @@
-"""Background HTTP server: serves static cinema files, injects chat assistant UI, and provides /api/chat endpoint."""
+"""Background HTTP server: serves static cinema files, injects chat assistant UI into existing aiPanel, and provides /api/chat endpoint."""
 import json
 import os
 import subprocess
@@ -12,29 +12,19 @@ PORT = 8765
 
 CHAT_INJECT_CSS = """
 <style id="rbo-chat-css">
-#rbo-chat-btn{position:fixed;right:20px;bottom:20px;z-index:9998;width:56px;height:56px;border-radius:50%;
-  background:#c8102e;color:#fff;border:none;cursor:pointer;font-size:22px;display:flex;align-items:center;
-  justify-content:center;box-shadow:0 4px 16px rgba(0,0,0,.3);transition:transform .2s}
-#rbo-chat-btn:hover{transform:scale(1.08)}
-#rbo-chat-panel{position:fixed;top:0;right:-420px;width:400px;height:100vh;z-index:9999;
-  background:#fff;box-shadow:-4px 0 24px rgba(0,0,0,.15);display:flex;flex-direction:column;
-  transition:right .3s ease;font-family:Inter,Helvetica,Arial,sans-serif}
-#rbo-chat-panel.open{right:0}
-#rbo-chat-head{background:#000;color:#fff;padding:14px 18px;display:flex;align-items:center;
-  justify-content:space-between;gap:10px}
-#rbo-chat-head b{font-family:Lora,Georgia,serif;font-size:1.05rem;font-weight:500}
-#rbo-chat-head span{font-size:.72rem;color:#cfcac6}
-#rbo-chat-close{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;line-height:1}
-#rbo-chat-body{flex:1;overflow-y:auto;padding:12px 16px;background:#f5f4f2}
-.rbo-msg-row{display:flex;align-items:flex-start;gap:10px;margin:8px 4px 8px 12px}
-.rbo-msg-row.bot{flex-direction:row}
-.rbo-msg-row.user{flex-direction:row-reverse}
-.rbo-avatar{width:36px;height:36px;border-radius:50%;flex-shrink:0;overflow:hidden;
+#aiPanel header{display:flex;justify-content:space-between;align-items:center;background:#000;color:#fff;padding:0 14px 0 18px}
+#aiPanel header .rbo-head-title{font-family:Lora,Georgia,serif;font-size:1.05rem;font-weight:500}
+#aiPanel header .rbo-head-sub{font-size:.72rem;color:#cfcac6}
+#aiPanel header button{background:none;border:0;color:#fff;font:400 26px/1 Arial;padding:6px 14px;cursor:pointer}
+#rbo-chat-body{flex:1;overflow-y:auto;padding:14px 16px;background:#f5f4f2}
+.rbo-msg-row{display:flex;align-items:flex-start;gap:12px;margin:10px 4px 10px 22px}
+.rbo-msg-row.user{flex-direction:row-reverse;margin:10px 22px 10px 4px}
+.rbo-avatar{width:38px;height:38px;border-radius:50%;flex-shrink:0;overflow:hidden;
   display:flex;align-items:center;justify-content:center}
 .rbo-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .rbo-avatar.bot{background:#000}
 .rbo-avatar.user{background:#c8102e}
-.rbo-msg{padding:10px 18px;border-radius:12px;max-width:80%;font-size:.9rem;line-height:1.5}
+.rbo-msg{padding:10px 16px;border-radius:12px;max-width:78%;font-size:.9rem;line-height:1.5}
 .rbo-msg.bot{background:#fff;border-left:3px solid #c8102e;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .rbo-msg.user{background:#c8102e;color:#fff;border-radius:12px 12px 4px 12px}
 #rbo-chat-input{padding:10px 14px;background:#fff;border-top:1px solid #d6d3d0;display:flex;gap:8px}
@@ -44,52 +34,43 @@ CHAT_INJECT_CSS = """
   cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center}
 #rbo-chat-input button:hover{background:#c8102e}
 .rbo-chat-loading{display:flex;align-items:center;justify-content:center;padding:20px;color:#666;font-size:.85rem}
-@media(max-width:520px){
-  #rbo-chat-panel{width:100%;right:-100%}
-  #rbo-chat-panel.open{right:0}
-  #rbo-chat-btn{right:16px;bottom:16px;width:48px;height:48px;font-size:18px}
-}
 </style>
-"""
-
-CHAT_INJECT_HTML = """
-<div id="rbo-chat-btn" title="Ask the Guide">&#128172;</div>
-<div id="rbo-chat-panel">
-  <div id="rbo-chat-head">
-    <div><b>RBO Cinema Guide</b><br><span>AI assistant</span></div>
-    <button id="rbo-chat-close">&times;</button>
-  </div>
-  <div id="rbo-chat-body">
-    <div class="rbo-msg-row bot"><div class="rbo-avatar bot"><img src="/assets/bot.png" alt="bot"></div><div class="rbo-msg bot">Hi, I'm the RBO Cinema Guide. Ask me about productions, screenings, or what might suit you!</div></div>
-  </div>
-  <div id="rbo-chat-input">
-    <textarea id="rbo-chat-text" placeholder="Ask about a production or screening..." rows="1"></textarea>
-    <button id="rbo-chat-send">&#10148;</button>
-  </div>
-</div>
 """
 
 CHAT_INJECT_JS = """
 <script id="rbo-chat-js">
 (function(){
-  var btn=document.getElementById('rbo-chat-btn');
-  var panel=document.getElementById('rbo-chat-panel');
-  var closeBtn=document.getElementById('rbo-chat-close');
-  var body=document.getElementById('rbo-chat-body');
+  var panel=document.getElementById('aiPanel');
+  if(!panel)return;
+  var iframe=panel.querySelector('iframe');
+  if(iframe){iframe.remove()}
+  var header=panel.querySelector('header');
+  if(header){
+    header.innerHTML='<div><div class="rbo-head-title">RBO Cinema Guide</div><div class="rbo-head-sub">AI assistant</div></div><button type="button" id="aiClose" aria-label="Close">&times;</button>';
+  }
+  var body=document.createElement('div');
+  body.id='rbo-chat-body';
+  var inputWrap=document.createElement('div');
+  inputWrap.id='rbo-chat-input';
+  inputWrap.innerHTML='<textarea id="rbo-chat-text" placeholder="Ask about a production or screening..." rows="1"></textarea><button id="rbo-chat-send">&#10148;</button>';
+  panel.appendChild(body);
+  panel.appendChild(inputWrap);
+
   var text=document.getElementById('rbo-chat-text');
   var sendBtn=document.getElementById('rbo-chat-send');
+  var closeBtn=document.getElementById('aiClose');
   var history=[{role:'assistant',content:"Hi, I'm the RBO Cinema Guide. Ask me about productions, screenings, or what might suit you!"}];
   var loading=false;
-
-  btn.onclick=function(){panel.classList.add('open')};
-  closeBtn.onclick=function(){panel.classList.remove('open')};
 
   function addMsg(role,content){
     var row=document.createElement('div');
     row.className='rbo-msg-row '+(role==='user'?'user':'bot');
     var avatar=document.createElement('div');
     avatar.className='rbo-avatar '+(role==='user'?'user':'bot');
-    avatar.innerHTML=role==='user'?'<img src="/assets/user.png" alt="user">':'<img src="/assets/bot.png" alt="bot">';
+    var img=document.createElement('img');
+    img.src=role==='user'?'/assets/user.png':'/assets/bot.png';
+    img.alt=role==='user'?'user':'bot';
+    avatar.appendChild(img);
     var msg=document.createElement('div');
     msg.className='rbo-msg '+(role==='user'?'user':'bot');
     msg.textContent=content;
@@ -98,6 +79,15 @@ CHAT_INJECT_JS = """
     body.appendChild(row);
     body.scrollTop=body.scrollHeight;
   }
+
+  addMsg('assistant',"Hi, I'm the RBO Cinema Guide. Ask me about productions, screenings, or what might suit you!");
+
+  if(closeBtn){closeBtn.onclick=function(){
+    panel.classList.remove('open');
+    var fab=document.getElementById('aiFab');
+    if(fab)fab.setAttribute('aria-expanded','false');
+    panel.setAttribute('aria-hidden','true');
+  }}
 
   function send(){
     if(loading)return;
@@ -147,7 +137,7 @@ CHAT_INJECT_JS = """
 def injectChat(html: str) -> str:
     if "</body>" not in html:
         return html
-    injection = CHAT_INJECT_CSS + CHAT_INJECT_HTML + CHAT_INJECT_JS
+    injection = CHAT_INJECT_CSS + CHAT_INJECT_JS
     return html.replace("</body>", injection + "</body>")
 
 
