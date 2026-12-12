@@ -201,9 +201,9 @@ inject_js = """
   if(ctrl){
     var isMobile=window.innerWidth<700||document.body.clientWidth<700;
     if(isMobile){
-      ctrl.style.cssText='position:fixed;right:8px;bottom:8px;z-index:50;display:flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:180px;justify-content:flex-end';
+      ctrl.style.cssText='position:fixed;right:8px;bottom:8px;z-index:50;display:flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:160px;justify-content:flex-end';
     }else{
-      ctrl.style.cssText='position:fixed;right:18px;bottom:70px;z-index:50;display:flex;gap:8px;align-items:center;flex-wrap:nowrap';
+      ctrl.style.style.cssText='position:fixed;right:18px;bottom:70px;z-index:50;display:flex;gap:8px;align-items:center;flex-wrap:nowrap';
     }
     var toTopBtn=document.createElement('button');
     toTopBtn.textContent=isMobile?'Top':'To Top';
@@ -219,21 +219,21 @@ inject_js = """
       aiFab.style.margin='0';
       aiFab.style.boxShadow='none';
       if(isMobile){
-        aiFab.style.borderRadius='0';
-        aiFab.style.padding='5px 8px';
-        aiFab.style.font='400 10px/1 Arial';
-        aiFab.style.width='auto';
-        aiFab.style.height='auto';
-        aiFab.style.fontSize='10px';
-        aiFab.style.gap='4px';
         var aiFabI=aiFab.querySelector('i');
-        if(aiFabI){aiFabI.style.width='16px';aiFabI.style.height='16px';aiFabI.style.fontSize='8px';}
+        if(aiFabI){aiFabI.style.display='none';}
+        var aiFabNodes=aiFab.childNodes;
+        for(var k=0;k<aiFabNodes.length;k++){
+          if(aiFabNodes[k].nodeType===3){aiFabNodes[k].nodeValue='Guide';}
+        }
         var musicBtn=ctrl.querySelector('#music');
-        if(musicBtn){musicBtn.textContent='Music';musicBtn.style.padding='5px 8px';musicBtn.style.fontSize='10px';}
+        if(musicBtn){musicBtn.textContent='Music';}
         var motionBtn=ctrl.querySelector('#motion');
-        if(motionBtn){motionBtn.textContent='FX';motionBtn.style.padding='5px 8px';motionBtn.style.fontSize='10px';}
-        toTopBtn.style.padding='5px 8px';
-        toTopBtn.style.fontSize='10px';
+        if(motionBtn){motionBtn.textContent='FX';}
+        toTopBtn.textContent='Top';
+        var allBtns=ctrl.querySelectorAll('button');
+        for(var b=0;b<allBtns.length;b++){
+          allBtns[b].style.cssText='padding:7px 10px;font-size:11px;border-radius:4px;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.5);color:#fff;font-family:Arial,sans-serif;line-height:1.3;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center';
+        }
       }else{
         aiFab.style.borderRadius='0';
         aiFab.style.padding='11px 18px';
