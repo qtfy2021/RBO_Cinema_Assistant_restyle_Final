@@ -26,29 +26,30 @@ section[data-testid="stMain"] iframe{width:100% !important;height:100vh !importa
 </style>
 """, unsafe_allow_html=True)
 
-page = st.query_params.get("page", "desktop")
+view = st.query_params.get("view", "cinema")
+device = st.query_params.get("device", "desktop")
 
-page_files = {
-    "desktop": "nutcracker-cinema-desktop.html",
-    "mobile": "nutcracker-cinema-mobile.html",
-    "storybook": "nutcracker-storybook.html",
-}
+if view == "storybook":
+    html_file = BASE / "nutcracker-storybook.html"
+elif view == "cinema" and device == "mobile":
+    html_file = BASE / "nutcracker-cinema-mobile.html"
+else:
+    html_file = BASE / "nutcracker-cinema-desktop.html"
 
-html_file = BASE / page_files.get(page, page_files["desktop"])
 html_content = html_file.read_text(encoding="utf-8")
 
-link_fix_js = """<script>document.addEventListener('DOMContentLoaded',function(){
+html_content = html_content.replace('href="nutcracker-storybook.html"', 'href="/?view=storybook" target="_parent"')
+html_content = html_content.replace('href="nutcracker-storybook.html#m"', 'href="/?view=storybook" target="_parent"')
+html_content = html_content.replace('href="index.html#m"', 'href="/?view=cinema&device=mobile" target="_parent"')
+html_content = html_content.replace('href="index.html#d"', 'href="/?view=cinema&device=desktop" target="_parent"')
+html_content = html_content.replace('href="index.html#find"', 'href="/?view=cinema" target="_parent"')
+
+anchor_fix_js = """<script>document.addEventListener('DOMContentLoaded',function(){
 var links=document.getElementsByTagName('a');
 for(var i=0;i<links.length;i++){
   (function(a){
     var h=a.getAttribute('href')||'';
-    if(h.indexOf('nutcracker-storybook.html')===0){
-      a.addEventListener('click',function(e){e.preventDefault();try{window.top.location.href='?page=storybook';}catch(e1){try{window.parent.location.search='?page=storybook';}catch(e2){}}});
-    }else if(h.indexOf('index.html#m')===0){
-      a.addEventListener('click',function(e){e.preventDefault();try{window.top.location.href='?page=mobile';}catch(e1){try{window.parent.location.search='?page=mobile';}catch(e2){}}});
-    }else if(h.indexOf('index.html#d')===0||h.indexOf('index.html#find')===0){
-      a.addEventListener('click',function(e){e.preventDefault();try{window.top.location.href='?page=desktop';}catch(e1){try{window.parent.location.search='?page=desktop';}catch(e2){}}});
-    }else if(h.charAt(0)==='#'&&h.length>1){
+    if(h.charAt(0)==='#'&&h.length>1){
       a.addEventListener('click',function(e){
         e.preventDefault();
         var el=document.getElementById(h.substring(1));
@@ -77,7 +78,7 @@ function init(){
     }
     setH();
     parent.window.addEventListener('resize',setH);
-    setInterval(setH,300);
+    setInterval(setH,500);
   }catch(e){}
 
   var ctrl=document.querySelector('.ctrl');
@@ -94,9 +95,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 else init();
 })();</script>"""
 
-html_content = html_content.replace("</body>", link_fix_js + float_fix_js + "</body>")
+html_content = html_content.replace("</body>", anchor_fix_js + float_fix_js + "</body>")
 
-components.html(html_content, width="100%", height=1080, scrolling=True)
+components.html(html_content, width="100%", height=1400, scrolling=True)
 
 with st.sidebar:
     st.title("RBO Cinema Guide")
