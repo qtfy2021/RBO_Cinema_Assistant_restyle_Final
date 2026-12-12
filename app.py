@@ -63,12 +63,16 @@ st.markdown("""
   border:1px solid #333;border-radius:10px;background:#1a1a1a;
 }
 [data-testid="stChatInput"] textarea,
-[data-testid="stSidebar"] textarea{
+[data-testid="stSidebar"] textarea,
+[data-testid="stSidebar"] input[type="text"]{
   color:#fff !important;
+  caret-color:#fff !important;
+  background-color:#1a1a1a !important;
   font:400 .82rem/1.4 'Inter',sans-serif;
 }
 [data-testid="stChatInput"] textarea::placeholder,
-[data-testid="stSidebar"] textarea::placeholder{
+[data-testid="stSidebar"] textarea::placeholder,
+[data-testid="stSidebar"] input[type="text"]::placeholder{
   color:#888 !important;
 }
 [data-testid="stChatInput"] button{background:#c8102e;color:#fff;border-radius:50%}
@@ -186,6 +190,7 @@ inject_js = """
 
   var ctrl=document.querySelector('.ctrl');
   if(ctrl){
+    ctrl.style.cssText='position:fixed;right:18px;bottom:70px;z-index:50;display:flex;gap:8px;align-items:center;flex-wrap:nowrap';
     var toTopBtn=document.createElement('button');
     toTopBtn.textContent='To Top';
     toTopBtn.onclick=function(){
@@ -196,11 +201,12 @@ inject_js = """
       ctrl.appendChild(aiFab);
       aiFab.style.position='static';
       aiFab.style.right='auto';
+
       aiFab.style.bottom='auto';
+      aiFab.style.margin='0';
     }else{
       ctrl.appendChild(toTopBtn);
     }
-    ctrl.style.bottom='70px';
   }
 })();
 </script>
