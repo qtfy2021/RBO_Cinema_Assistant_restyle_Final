@@ -37,18 +37,34 @@ page_files = {
 html_file = BASE / page_files.get(page, page_files["desktop"])
 html_content = html_file.read_text(encoding="utf-8")
 
-link_fix_js = """<script>(function(){
-document.querySelectorAll('a[href]').forEach(function(a){
-  var h=a.getAttribute('href');
-  if(h.indexOf('nutcracker-storybook.html')===0){
-    a.addEventListener('click',function(e){e.preventDefault();window.parent.location.search='?page=storybook';});
-  }else if(h.indexOf('index.html#m')===0){
-    a.addEventListener('click',function(e){e.preventDefault();window.parent.location.search='?page=mobile';});
-  }else if(h.indexOf('index.html#d')===0||h.indexOf('index.html#find')===0){
-    a.addEventListener('click',function(e){e.preventDefault();window.parent.location.search='?page=desktop';});
-  }
-});
-})();</script>"""
+link_fix_js = """<script>document.addEventListener('DOMContentLoaded',function(){
+var links=document.getElementsByTagName('a');
+for(var i=0;i<links.length;i++){
+  (function(a){
+    var h=a.getAttribute('href')||'';
+    if(h.indexOf('nutcracker-storybook.html')===0){
+      a.addEventListener('click',function(e){e.preventDefault();try{window.top.location.href='?page=storybook';}catch(e1){try{window.parent.location.search='?page=storybook';}catch(e2){}}});
+    }else if(h.indexOf('index.html#m')===0){
+      a.addEventListener('click',function(e){e.preventDefault();try{window.top.location.href='?page=mobile';}catch(e1){try{window.parent.location.search='?page=mobile';}catch(e2){}}});
+    }else if(h.indexOf('index.html#d')===0||h.indexOf('index.html#find')===0){
+      a.addEventListener('click',function(e){e.preventDefault();try{window.top.location.href='?page=desktop';}catch(e1){try{window.parent.location.search='?page=desktop';}catch(e2){}}});
+    }else if(h.charAt(0)==='#'&&h.length>1){
+      a.addEventListener('click',function(e){
+        e.preventDefault();
+        var el=document.getElementById(h.substring(1));
+        if(!el)return;
+        try{
+          var ir=window.frameElement.getBoundingClientRect();
+          var er=el.getBoundingClientRect();
+          window.top.scrollTo({top:window.top.scrollY+ir.top+er.top-10,behavior:'smooth'});
+        }catch(e3){
+          el.scrollIntoView({behavior:'smooth'});
+        }
+      });
+    }
+  })(links[i]);
+}
+});</script>"""
 
 float_fix_js = """<script>(function(){
 function init(){
