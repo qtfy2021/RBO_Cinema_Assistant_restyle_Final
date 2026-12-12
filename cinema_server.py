@@ -26,9 +26,16 @@ CHAT_INJECT_CSS = """
 #rbo-chat-head span{font-size:.72rem;color:#cfcac6}
 #rbo-chat-close{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;line-height:1}
 #rbo-chat-body{flex:1;overflow-y:auto;padding:12px 16px;background:#f5f4f2}
-.rbo-msg{margin:8px 4px;padding:10px 18px;border-radius:12px;max-width:85%;font-size:.9rem;line-height:1.5}
+.rbo-msg-row{display:flex;align-items:flex-start;gap:8px;margin:8px 4px}
+.rbo-msg-row.bot{flex-direction:row}
+.rbo-msg-row.user{flex-direction:row-reverse}
+.rbo-avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;
+  justify-content:center;font-size:16px;line-height:1}
+.rbo-avatar.bot{background:#000;color:#fff}
+.rbo-avatar.user{background:#c8102e;color:#fff}
+.rbo-msg{padding:10px 18px;border-radius:12px;max-width:80%;font-size:.9rem;line-height:1.5}
 .rbo-msg.bot{background:#fff;border-left:3px solid #c8102e;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.rbo-msg.user{background:#c8102e;color:#fff;margin-left:auto;border-radius:12px 12px 4px 12px}
+.rbo-msg.user{background:#c8102e;color:#fff;border-radius:12px 12px 4px 12px}
 #rbo-chat-input{padding:10px 14px;background:#fff;border-top:1px solid #d6d3d0;display:flex;gap:8px}
 #rbo-chat-input textarea{flex:1;border:1px solid #000;border-radius:8px;padding:8px 10px;font-size:.9rem;
   resize:none;height:44px;max-height:80px;font-family:inherit}
@@ -52,7 +59,7 @@ CHAT_INJECT_HTML = """
     <button id="rbo-chat-close">&times;</button>
   </div>
   <div id="rbo-chat-body">
-    <div class="rbo-msg bot">Hi, I'm the RBO Cinema Guide. Ask me about productions, screenings, or what might suit you!</div>
+    <div class="rbo-msg-row bot"><div class="rbo-avatar bot">&#129302;</div><div class="rbo-msg bot">Hi, I'm the RBO Cinema Guide. Ask me about productions, screenings, or what might suit you!</div></div>
   </div>
   <div id="rbo-chat-input">
     <textarea id="rbo-chat-text" placeholder="Ask about a production or screening..." rows="1"></textarea>
@@ -77,10 +84,17 @@ CHAT_INJECT_JS = """
   closeBtn.onclick=function(){panel.classList.remove('open')};
 
   function addMsg(role,content){
-    var div=document.createElement('div');
-    div.className='rbo-msg '+(role==='user'?'user':'bot');
-    div.textContent=content;
-    body.appendChild(div);
+    var row=document.createElement('div');
+    row.className='rbo-msg-row '+(role==='user'?'user':'bot');
+    var avatar=document.createElement('div');
+    avatar.className='rbo-avatar '+(role==='user'?'user':'bot');
+    avatar.innerHTML=role==='user'?'&#128100;':'&#129302;';
+    var msg=document.createElement('div');
+    msg.className='rbo-msg '+(role==='user'?'user':'bot');
+    msg.textContent=content;
+    row.appendChild(avatar);
+    row.appendChild(msg);
+    body.appendChild(row);
     body.scrollTop=body.scrollHeight;
   }
 
