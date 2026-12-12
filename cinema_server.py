@@ -1,9 +1,8 @@
-"""Background HTTP server: serves static cinema files, injects chat assistant UI into existing aiPanel, and provides /api/chat endpoint."""
+"""Background HTTP server: serves static cinema files, injects local chat widget (rbo-chat-btn), and provides /api/chat endpoint. aiFab/aiPanel remain untouched (iframe to Streamlit Cloud)."""
 import json
 import os
 import subprocess
 import sys
-import threading
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 
@@ -12,123 +11,175 @@ PORT = 8765
 
 CHAT_INJECT_CSS = """
 <style id="rbo-chat-css">
-#aiPanel header{display:flex;justify-content:space-between;align-items:center;background:#000;color:#fff;padding:0 14px 0 18px}
-#aiPanel header .rbo-head-title{font-family:Lora,Georgia,serif;font-size:1.05rem;font-weight:500}
-#aiPanel header .rbo-head-sub{font-size:.72rem;color:#cfcac6}
-#aiPanel header button{background:none;border:0;color:#fff;font:400 26px/1 Arial;padding:6px 14px;cursor:pointer}
-#rbo-chat-body{flex:1;overflow-y:auto;padding:14px 16px;background:#f5f4f2}
-.rbo-msg-row{display:flex;align-items:flex-start;gap:12px;margin:10px 4px 10px 22px}
-.rbo-msg-row.user{flex-direction:row-reverse;margin:10px 22px 10px 4px}
-.rbo-avatar{width:38px;height:38px;border-radius:50%;flex-shrink:0;overflow:hidden;
-  display:flex;align-items:center;justify-content:center}
-.rbo-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-.rbo-avatar.bot{background:#000}
-.rbo-avatar.user{background:#c8102e}
-.rbo-msg{padding:10px 16px;border-radius:12px;max-width:78%;font-size:.9rem;line-height:1.5}
-.rbo-msg.bot{background:#fff;border-left:3px solid #c8102e;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.rbo-msg.user{background:#c8102e;color:#fff;border-radius:12px 12px 4px 12px}
-#rbo-chat-input{padding:10px 14px;background:#fff;border-top:1px solid #d6d3d0;display:flex;gap:8px}
-#rbo-chat-input textarea{flex:1;border:1px solid #000;border-radius:8px;padding:8px 10px;font-size:.9rem;
-  resize:none;height:44px;max-height:80px;font-family:inherit}
-#rbo-chat-input button{background:#000;color:#fff;border:none;border-radius:8px;width:44px;height:44px;
-  cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center}
-#rbo-chat-input button:hover{background:#c8102e}
-.rbo-chat-loading{display:flex;align-items:center;justify-content:center;padding:20px;color:#666;font-size:.85rem}
+.rbo-chat-toggle{position:fixed;right:24px;bottom:24px;z-index:9999;width:56px;height:56px;border-radius:50%;
+  background:#c8102e;color:#fff;border:none;cursor:pointer;font-size:24px;
+  box-shadow:0 4px 12px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;
+  transition:transform 0.2s;font-family:Arial,sans-serif}
+.rbo-chat-toggle:hover{transform:scale(1.08)}
+.rbo-chat-panel{position:fixed;right:24px;bottom:90px;z-index:9998;width:380px;max-width:calc(100vw - 48px);
+  height:520px;max-height:calc(100vh - 120px);background:#fff;border-radius:16px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.2);display:none;flex-direction:column;overflow:hidden;
+  font-family:'Inter',Helvetica,Arial,sans-serif}
+.rbo-chat-panel.open{display:flex}
+.rbo-chat-header{display:flex;align-items:center;gap:10px;background:#000;color:#fff;padding:12px 16px;flex-shrink:0}
+.rbo-chat-header img{width:34px;height:34px;border-radius:50%}
+.rbo-chat-header b{font:600 1rem/1.1 'Lora',Georgia,serif}
+.rbo-chat-header span{font:400 .72rem/1.2 'Inter',sans-serif;color:#cfcac6}
+.rbo-chat-header .rbo-close-btn{margin-left:auto;background:none;border:none;color:#fff;font-size:20px;cursor:pointer;padding:4px 8px}
+.rbo-chat-body{flex:1;overflow-y:auto;padding:12px 16px 12px 32px;background:#14090e}
+.rbo-chat-msg{display:flex;gap:10px;margin-bottom:10px;align-items:flex-end}
+.rbo-chat-msg.user{flex-direction:row-reverse}
+.rbo-chat-msg .rbo-avatar{width:30px;height:30px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#fff}
+.rbo-chat-msg .rbo-avatar img{width:100%;height:100%;object-fit:cover}
+.rbo-chat-msg .rbo-bubble{max-width:75%;padding:8px 12px;border-radius:14px 14px 14px 4px;
+  font:400 .85rem/1.5 'Inter',sans-serif;background:#fff;color:#000;box-shadow:0 1px 3px rgba(0,0,0,0.3)}
+.rbo-chat-msg.user .rbo-bubble{background:#c8102e;color:#fff;border-radius:14px 14px 4px 14px}
+.rbo-chat-msg.user .rbo-bubble a{color:#fff}
+.rbo-chat-msg .rbo-bubble a{color:#c8102e;text-decoration:underline}
+.rbo-chat-input-area{flex-shrink:0;padding:10px 12px;background:#fff;border-top:1px solid #e0e0e0;display:flex;gap:8px}
+.rbo-chat-input-area textarea{flex:1;border:1px solid #1a1a1a;border-radius:10px;padding:8px 12px;
+  font:400 .85rem/1.4 'Inter',sans-serif;resize:none;height:40px;max-height:80px}
+.rbo-chat-input-area button{background:#c8102e;color:#fff;border:none;border-radius:50%;width:36px;height:36px;
+  cursor:pointer;font-size:16px;flex-shrink:0}
+.rbo-chat-input-area button:hover{background:#000}
+.rbo-chat-input-area button:disabled{opacity:0.4;cursor:not-allowed}
+@media (max-width:700px){.rbo-chat-toggle{right:14px;bottom:14px;width:48px;height:48px;font-size:20px}
+  .rbo-chat-panel{right:14px;bottom:72px;width:calc(100vw - 28px);max-width:none}}
 </style>
 """
 
 CHAT_INJECT_JS = """
 <script id="rbo-chat-js">
 (function(){
-  var panel=document.getElementById('aiPanel');
-  if(!panel)return;
-  var iframe=panel.querySelector('iframe');
-  if(iframe){iframe.remove()}
-  var header=panel.querySelector('header');
-  if(header){
-    header.innerHTML='<div><div class="rbo-head-title">RBO Cinema Guide</div><div class="rbo-head-sub">AI assistant</div></div><button type="button" id="aiClose" aria-label="Close">&times;</button>';
-  }
-  var body=document.createElement('div');
-  body.id='rbo-chat-body';
-  var inputWrap=document.createElement('div');
-  inputWrap.id='rbo-chat-input';
-  inputWrap.innerHTML='<textarea id="rbo-chat-text" placeholder="Ask about a production or screening..." rows="1"></textarea><button id="rbo-chat-send">&#10148;</button>';
-  panel.appendChild(body);
-  panel.appendChild(inputWrap);
-
-  var text=document.getElementById('rbo-chat-text');
-  var sendBtn=document.getElementById('rbo-chat-send');
-  var closeBtn=document.getElementById('aiClose');
-  var history=[{role:'assistant',content:"Hi, I'm the RBO Cinema Guide. Ask me about productions, screenings, or what might suit you!"}];
+  var botAvatarUrl='/assets/bot.png';
+  var userAvatarUrl='/assets/user.png';
+  var chatOpen=false;
+  var messages=[];
   var loading=false;
 
-  function addMsg(role,content){
-    var row=document.createElement('div');
-    row.className='rbo-msg-row '+(role==='user'?'user':'bot');
-    var avatar=document.createElement('div');
-    avatar.className='rbo-avatar '+(role==='user'?'user':'bot');
-    var img=document.createElement('img');
-    img.src=role==='user'?'/assets/user.png':'/assets/bot.png';
-    img.alt=role==='user'?'user':'bot';
-    avatar.appendChild(img);
-    var msg=document.createElement('div');
-    msg.className='rbo-msg '+(role==='user'?'user':'bot');
-    msg.textContent=content;
-    row.appendChild(avatar);
-    row.appendChild(msg);
-    body.appendChild(row);
-    body.scrollTop=body.scrollHeight;
+  function createWidget(){
+    var toggle=document.createElement('button');
+    toggle.className='rbo-chat-toggle';
+    toggle.id='rbo-chat-btn';
+    toggle.title='Ask the Guide';
+    toggle.textContent='\\uD83D\\uDCAC';
+    toggle.onclick=toggleChat;
+
+    var panel=document.createElement('div');
+    panel.className='rbo-chat-panel';
+    panel.id='rbo-chat-panel';
+    panel.innerHTML=
+      '<div class="rbo-chat-header">'+
+        '<img src="'+botAvatarUrl+'" alt="">'+
+        '<div><b>RBO Cinema Guide</b><span>AI assistant</span></div>'+
+        '<button class="rbo-close-btn" id="rbo-chat-close">&times;</button>'+
+      '</div>'+
+      '<div class="rbo-chat-body" id="rbo-chat-body">'+
+        '<div class="rbo-chat-msg">'+
+          '<div class="rbo-avatar"><img src="'+botAvatarUrl+'" alt=""></div>'+
+          '<div class="rbo-bubble">Hi, I\\'m the RBO Cinema Guide, an AI assistant that recommends productions showing in cinemas and finds screenings near you. I can\\'t book tickets, but I\\'ll link you to the cinema.<br><br>Try asking:<br>- Which production suits me?<br>- How long is it?<br>- Where can I watch it?</div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="rbo-chat-input-area">'+
+        '<textarea id="rbo-chat-input" placeholder="Ask about a production or screening" rows="1"></textarea>'+
+        '<button id="rbo-chat-send">\\u27A4</button>'+
+      '</div>';
+
+    document.body.appendChild(toggle);
+    document.body.appendChild(panel);
+
+    var input=document.getElementById('rbo-chat-input');
+    var sendBtn=document.getElementById('rbo-chat-send');
+    var closeBtn=document.getElementById('rbo-chat-close');
+
+    input.addEventListener('keydown',function(e){
+      if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}
+    });
+    sendBtn.addEventListener('click',sendChat);
+    closeBtn.addEventListener('click',function(){
+      panel.classList.remove('open');
+      toggle.textContent='\\uD83D\\uDCAC';
+      chatOpen=false;
+    });
   }
 
-  addMsg('assistant',"Hi, I'm the RBO Cinema Guide. Ask me about productions, screenings, or what might suit you!");
+  function toggleChat(){
+    var panel=document.getElementById('rbo-chat-panel');
+    var toggle=document.getElementById('rbo-chat-btn');
+    chatOpen=!chatOpen;
+    if(chatOpen){
+      panel.classList.add('open');
+      toggle.textContent='\\u00D7';
+    }else{
+      panel.classList.remove('open');
+      toggle.textContent='\\uD83D\\uDCAC';
+    }
+  }
 
-  if(closeBtn){closeBtn.onclick=function(){
-    panel.classList.remove('open');
-    var fab=document.getElementById('aiFab');
-    if(fab)fab.setAttribute('aria-expanded','false');
-    panel.setAttribute('aria-hidden','true');
-  }}
+  function escapeHtml(s){
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
 
-  function send(){
-    if(loading)return;
-    var msg=text.value.trim();
-    if(!msg)return;
-    text.value='';
-    history.push({role:'user',content:msg});
-    addMsg('user',msg);
+  function scrollToBottom(){
+    var body=document.getElementById('rbo-chat-body');
+    if(body)body.scrollTop=body.scrollHeight;
+  }
+
+  function sendChat(){
+    var input=document.getElementById('rbo-chat-input');
+    var text=input.value.trim();
+    if(!text||loading)return;
+
+    input.value='';
+    messages.push({role:'user',content:text});
+
+    var body=document.getElementById('rbo-chat-body');
+    var userMsg=document.createElement('div');
+    userMsg.className='rbo-chat-msg user';
+    userMsg.innerHTML='<div class="rbo-bubble">'+escapeHtml(text)+'</div>';
+    body.appendChild(userMsg);
+    scrollToBottom();
+
     loading=true;
-    var ld=document.createElement('div');
-    ld.className='rbo-chat-loading';ld.id='rbo-loading';
-    ld.textContent='Checking the guide...';
-    body.appendChild(ld);
-    body.scrollTop=body.scrollHeight;
+    var loadMsg=document.createElement('div');
+    loadMsg.className='rbo-chat-msg';
+    loadMsg.id='rbo-loading-msg';
+    loadMsg.innerHTML='<div class="rbo-avatar"><img src="'+botAvatarUrl+'" alt=""></div><div class="rbo-bubble">Checking the guide\\u2026</div>';
+    body.appendChild(loadMsg);
+    scrollToBottom();
 
     fetch('/api/chat',{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({messages:history})
+      body:JSON.stringify({messages:messages.map(function(m){return{role:m.role,content:m.content}})})
     }).then(function(r){return r.json()}).then(function(data){
-      var el=document.getElementById('rbo-loading');
-      if(el)el.remove();
+      var lm=document.getElementById('rbo-loading-msg');
+      if(lm)lm.remove();
+      var reply=data.reply||'Sorry, I could not process your request.';
+      messages.push({role:'assistant',content:reply});
+      var botMsg=document.createElement('div');
+      botMsg.className='rbo-chat-msg';
+      botMsg.innerHTML='<div class="rbo-avatar"><img src="'+botAvatarUrl+'" alt=""></div><div class="rbo-bubble">'+escapeHtml(reply).replace(/\\n/g,'<br>')+'</div>';
+      body.appendChild(botMsg);
+      scrollToBottom();
+    }).catch(function(){
+      var lm=document.getElementById('rbo-loading-msg');
+      if(lm)lm.remove();
+      var errMsg=document.createElement('div');
+      errMsg.className='rbo-chat-msg';
+      errMsg.innerHTML='<div class="rbo-avatar"><img src="'+botAvatarUrl+'" alt=""></div><div class="rbo-bubble">Sorry, I could not connect. Please try again.</div>';
+      body.appendChild(errMsg);
+      scrollToBottom();
+    }).finally(function(){
       loading=false;
-      if(data.reply){
-        history.push({role:'assistant',content:data.reply});
-        addMsg('assistant',data.reply);
-      }else if(data.error){
-        addMsg('assistant','Sorry, I had a problem: '+data.error);
-      }
-    }).catch(function(e){
-      var el=document.getElementById('rbo-loading');
-      if(el)el.remove();
-      loading=false;
-      addMsg('assistant','Sorry, I could not connect. Please try again.');
     });
   }
 
-  sendBtn.onclick=send;
-  text.onkeydown=function(e){
-    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}
-  };
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',createWidget);
+  }else{
+    createWidget();
+  }
 })();
 </script>
 """
