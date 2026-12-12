@@ -62,7 +62,15 @@ st.markdown("""
 [data-testid="stChatInput"]{
   border:1px solid #333;border-radius:10px;background:#1a1a1a;
 }
-[data-testid="stChatInput"] textarea{color:#fff;font:400 .82rem/1.4 'Inter',sans-serif}
+[data-testid="stChatInput"] textarea,
+[data-testid="stSidebar"] textarea{
+  color:#fff !important;
+  font:400 .82rem/1.4 'Inter',sans-serif;
+}
+[data-testid="stChatInput"] textarea::placeholder,
+[data-testid="stSidebar"] textarea::placeholder{
+  color:#888 !important;
+}
 [data-testid="stChatInput"] button{background:#c8102e;color:#fff;border-radius:50%}
 </style>
 """, unsafe_allow_html=True)
