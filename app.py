@@ -1,10 +1,11 @@
 """Streamlit app: RBO Cinema page with integrated AI chat assistant.
 
-Architecture (ref Final3):
+Architecture (ref Final3 + Final2):
 - Main area: cinema page via components.html (srcdoc)
 - Sidebar: AI chat assistant using native Streamlit chat components
 - aiFab button: opens Streamlit sidebar (local chat, not external iframe)
-- Nav links: target=_parent for page links, scrollIntoView for anchors
+- Nav links: JS window.parent.location navigation for page links, scrollIntoView for anchors
+- To Top button: scroll to top, styled like .ctrl buttons
 """
 import os
 import re
@@ -74,11 +75,11 @@ else:
 
 html_content = html_file.read_text(encoding="utf-8")
 
-html_content = html_content.replace('href="nutcracker-storybook.html"', 'href="/?view=storybook" target="_parent"')
-html_content = html_content.replace('href="nutcracker-storybook.html#m"', 'href="/?view=storybook" target="_parent"')
-html_content = html_content.replace('href="index.html#m"', 'href="/?view=cinema&amp;device=mobile" target="_parent"')
-html_content = html_content.replace('href="index.html#d"', 'href="/?view=cinema&amp;device=desktop" target="_parent"')
-html_content = html_content.replace('href="index.html#find"', 'href="/?view=cinema" target="_parent"')
+html_content = html_content.replace('href="nutcracker-storybook.html"', 'href="#" data-nav="storybook"')
+html_content = html_content.replace('href="nutcracker-storybook.html#m"', 'href="#" data-nav="storybook"')
+html_content = html_content.replace('href="index.html#m"', 'href="#" data-nav="mobile"')
+html_content = html_content.replace('href="index.html#d"', 'href="#" data-nav="desktop"')
+html_content = html_content.replace('href="index.html#find"', 'href="#" data-nav="cinema"')
 
 html_content = re.sub(r'<aside id="aiPanel"[\s\S]*?</aside>', '', html_content)
 html_content = re.sub(r'#aiPanel\{[^}]*\}', '', html_content)
@@ -114,25 +115,59 @@ inject_js = """
     });
   });
 
+  document.querySelectorAll('a[data-nav]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault();
+      var nav=a.getAttribute('data-nav');
+      try{
+        var pu=window.parent.location.href.split('?')[0];
+        if(nav==='storybook')window.parent.location.href=pu+'?view=storybook';
+        else if(nav==='mobile')window.parent.location.href=pu+'?view=cinema&device=mobile';
+        else if(nav==='desktop')window.parent.location.href=pu+'?view=cinema&device=desktop';
+        else if(nav==='cinema')window.parent.location.href=pu+'?view=cinema';
+      }catch(err){}
+    });
+  });
+
   var aiFab=document.getElementById('aiFab');
   if(aiFab){
     aiFab.onclick=function(e){
       e.preventDefault();
       try{
-        var s=window.parent.document.querySelector('[data-testid="stSidebar"]');
-        if(s){s.style.transform='none';s.style.transition='transform 0.3s ease';}
+        var pdoc=window.parent.document;
+        var btn=pdoc.querySelector('[data-testid="collapsedControl"]');
+        if(btn){btn.click();return;}
+        var btns=pdoc.querySelectorAll('button');
+        for(var i=0;i<btns.length;i++){
+          var label=btns[i].getAttribute('aria-label')||'';
+          if(label.indexOf('sidebar')>=0||label.indexOf('Open')>=0){
+            btns[i].click();return;
+          }
+        }
+        var s=pdoc.querySelector('[data-testid="stSidebar"]');
+        if(s){s.style.cssText='transform:none !important;visibility:visible !important;transition:transform 0.3s ease !important;';}
       }catch(err){}
     };
   }
 
   var ctrl=document.querySelector('.ctrl');
-  if(ctrl&&aiFab){
-    ctrl.appendChild(aiFab);
-    aiFab.style.position='static';
-    aiFab.style.right='auto';
-    aiFab.style.bottom='auto';
+  if(ctrl){
+    var toTopBtn=document.createElement('button');
+    toTopBtn.textContent='To Top';
+    toTopBtn.onclick=function(){
+      document.body.scrollIntoView({behavior:'smooth',block:'start'});
+    };
+    if(aiFab){
+      ctrl.insertBefore(toTopBtn,aiFab);
+      ctrl.appendChild(aiFab);
+      aiFab.style.position='static';
+      aiFab.style.right='auto';
+      aiFab.style.bottom='auto';
+    }else{
+      ctrl.appendChild(toTopBtn);
+    }
+    ctrl.style.bottom='70px';
   }
-  if(ctrl){ctrl.style.bottom='70px';}
 })();
 </script>
 """
