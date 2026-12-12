@@ -249,7 +249,7 @@ inject_js = """
             if(btns[i].offsetTop>btns[0].offsetTop+2){hasWrap=true;break;}
           }
           if(hasWrap){
-            ctrl.style.bottom='100px';
+            ctrl.style.bottom='130px';
           }
         }
       },100);
