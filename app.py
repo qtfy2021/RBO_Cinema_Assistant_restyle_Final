@@ -201,7 +201,7 @@ inject_js = """
   if(ctrl){
     var isMobile=window.innerWidth<700||document.body.clientWidth<700;
     if(isMobile){
-      ctrl.style.cssText='position:fixed;right:8px;bottom:8px;z-index:50;display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end';
+      ctrl.style.cssText='position:fixed;right:8px;bottom:40px;z-index:50;display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end';
     }else{
       ctrl.style.cssText='position:fixed;right:18px;bottom:70px;z-index:50;display:flex;gap:8px;align-items:center;flex-wrap:nowrap';
     }
@@ -239,6 +239,20 @@ inject_js = """
         aiFab.style.padding='11px 18px';
         aiFab.style.font='400 14px/1 Arial';
       }
+    }
+    if(isMobile){
+      setTimeout(function(){
+        var btns=ctrl.querySelectorAll('button');
+        if(btns.length>=2){
+          var hasWrap=false;
+          for(var i=1;i<btns.length;i++){
+            if(btns[i].offsetTop>btns[0].offsetTop+2){hasWrap=true;break;}
+          }
+          if(hasWrap){
+            ctrl.style.bottom='72px';
+          }
+        }
+      },100);
     }
   }
 })();
