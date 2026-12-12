@@ -1,11 +1,12 @@
 """Streamlit app: RBO Cinema page with integrated AI chat assistant.
 
-Architecture (ref Final3 + Final2):
+Architecture (ref Final2 + Final3):
 - Main area: cinema page via components.html (srcdoc)
-- Sidebar: AI chat assistant using native Streamlit chat components
+- Storybook: JS overlay with embedded storybook HTML (no Streamlit rerun, ref Final2)
+- Sidebar: AI chat assistant using native Streamlit chat components (ref Final3)
 - aiFab button: opens Streamlit sidebar (local chat, not external iframe)
-- Nav links: JS window.parent.location navigation for page links, scrollIntoView for anchors
-- To Top button: scroll to top, styled like .ctrl buttons
+- Nav links: JS navigation for page links, scrollIntoView for anchors
+- To Top button: between motion and aiFab, styled like .ctrl buttons
 """
 import os
 import re
@@ -75,8 +76,8 @@ else:
 
 html_content = html_file.read_text(encoding="utf-8")
 
-html_content = html_content.replace('href="nutcracker-storybook.html"', 'href="#" data-nav="storybook"')
-html_content = html_content.replace('href="nutcracker-storybook.html#m"', 'href="#" data-nav="storybook"')
+html_content = html_content.replace('href="nutcracker-storybook.html"', 'href="#" data-storybook="1"')
+html_content = html_content.replace('href="nutcracker-storybook.html#m"', 'href="#" data-storybook="1"')
 html_content = html_content.replace('href="index.html#m"', 'href="#" data-nav="mobile"')
 html_content = html_content.replace('href="index.html#d"', 'href="#" data-nav="desktop"')
 html_content = html_content.replace('href="index.html#find"', 'href="#" data-nav="cinema"')
@@ -89,6 +90,9 @@ html_content = re.sub(r'#aiPanel header button\{[^}]*\}', '', html_content)
 html_content = re.sub(r'#aiPanel iframe\{[^}]*\}', '', html_content)
 html_content = re.sub(r'@media \(prefers-reduced-motion:reduce\)\{#aiPanel\{[^}]*\}\}', '', html_content)
 html_content = re.sub(r"<script>\(function\(\)\{var f=document\.getElementById\('aiFab'[\s\S]*?</script>", '', html_content)
+
+storybook_raw = (BASE / "nutcracker-storybook.html").read_text(encoding="utf-8")
+storybook_escaped = storybook_raw.replace("</textarea>", "&lt;/textarea&gt;")
 
 inject_js = """
 <script>
@@ -108,10 +112,33 @@ inject_js = """
   }catch(e){}
 
   document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    if(a.hasAttribute('data-storybook')||a.hasAttribute('data-nav'))return;
     a.addEventListener('click',function(e){
       var id=a.getAttribute('href').slice(1);
       var el=document.getElementById(id);
       if(el){e.preventDefault();el.scrollIntoView({behavior:'smooth',block:'start'});}
+    });
+  });
+
+  document.querySelectorAll('a[data-storybook]').forEach(function(a){
+    a.addEventListener('click',function(e){
+      e.preventDefault();
+      var ta=document.getElementById('storybook-content');
+      if(!ta)return;
+      var content=ta.value;
+      var overlay=document.createElement('div');
+      overlay.id='storybook-overlay';
+      overlay.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#000;';
+      var frame=document.createElement('iframe');
+      frame.style.cssText='width:100%;height:100%;border:none;';
+      frame.srcdoc=content;
+      overlay.appendChild(frame);
+      var backBtn=document.createElement('button');
+      backBtn.innerHTML='&larr; Back to Guide';
+      backBtn.style.cssText='position:fixed;top:12px;left:12px;z-index:100000;background:#c8102e;color:#fff;border:none;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;border-radius:6px;font-family:Inter,Arial,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);';
+      backBtn.onclick=function(){overlay.remove();};
+      overlay.appendChild(backBtn);
+      document.body.appendChild(overlay);
     });
   });
 
@@ -121,8 +148,7 @@ inject_js = """
       var nav=a.getAttribute('data-nav');
       try{
         var pu=window.parent.location.href.split('?')[0];
-        if(nav==='storybook')window.parent.location.href=pu+'?view=storybook';
-        else if(nav==='mobile')window.parent.location.href=pu+'?view=cinema&device=mobile';
+        if(nav==='mobile')window.parent.location.href=pu+'?view=cinema&device=mobile';
         else if(nav==='desktop')window.parent.location.href=pu+'?view=cinema&device=desktop';
         else if(nav==='cinema')window.parent.location.href=pu+'?view=cinema';
       }catch(err){}
@@ -172,7 +198,9 @@ inject_js = """
 </script>
 """
 
-html_content = html_content.replace("</body>", inject_js + "\n</body>", 1)
+storybook_template = f'<textarea id="storybook-content" style="display:none">{storybook_escaped}</textarea>'
+
+html_content = html_content.replace("</body>", inject_js + storybook_template + "\n</body>", 1)
 
 html(html_content, height=1400, scrolling=True)
 
