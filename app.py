@@ -70,15 +70,22 @@ for(var i=0;i<links.length;i++){
 float_fix_js = """<script>(function(){
 function init(){
   try{
-    var f=window.frameElement;
-    function setH(){
-      var ph=parent.window.innerHeight;
-      f.style.height=ph+'px';
-      f.setAttribute('height',ph);
+    var iframes=parent.document.querySelectorAll('iframe');
+    var f=null;
+    for(var i=0;i<iframes.length;i++){
+      try{if(iframes[i].contentWindow===window){f=iframes[i];break;}}catch(e2){}
     }
-    setH();
-    parent.window.addEventListener('resize',setH);
-    setInterval(setH,500);
+    if(!f)f=window.frameElement;
+    if(f){
+      function setH(){
+        var ph=parent.window.innerHeight;
+        f.style.height=ph+'px';
+        f.setAttribute('height',ph);
+      }
+      setH();
+      parent.window.addEventListener('resize',setH);
+      setInterval(setH,300);
+    }
   }catch(e){}
 
   var ctrl=document.querySelector('.ctrl');
@@ -89,6 +96,10 @@ function init(){
     aiFab.style.position='static';
     aiFab.style.right='auto';
     aiFab.style.bottom='auto';
+  }
+
+  if(ctrl){
+    ctrl.style.bottom='70px';
   }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
