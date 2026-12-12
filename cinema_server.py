@@ -11,11 +11,12 @@ PORT = 8765
 
 CHAT_INJECT_CSS = """
 <style id="rbo-chat-css">
-.rbo-chat-toggle{position:fixed;right:24px;bottom:24px;z-index:9999;width:56px;height:56px;border-radius:50%;
-  background:#c8102e;color:#fff;border:none;cursor:pointer;font-size:24px;
-  box-shadow:0 4px 12px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;
-  transition:transform 0.2s;font-family:Arial,sans-serif}
-.rbo-chat-toggle:hover{transform:scale(1.08)}
+.rbo-chat-toggle{position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;align-items:center;gap:8px;
+  background:#000;color:#fff;border:1px solid #fff;border-radius:999px;padding:8px 16px 8px 8px;
+  font:600 14px/1 var(--sans,Inter,Arial,sans-serif);cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.rbo-chat-toggle:hover{background:#c8102e}
+.rbo-chat-toggle i{width:30px;height:30px;border-radius:50%;background:#c8102e;display:grid;place-items:center}
+.rbo-chat-toggle:hover i{background:#000}
 .rbo-chat-panel{position:fixed;right:24px;bottom:90px;z-index:9998;width:380px;max-width:calc(100vw - 48px);
   height:520px;max-height:calc(100vh - 120px);background:#fff;border-radius:16px;
   box-shadow:0 8px 32px rgba(0,0,0,0.2);display:none;flex-direction:column;overflow:hidden;
@@ -43,7 +44,8 @@ CHAT_INJECT_CSS = """
   cursor:pointer;font-size:16px;flex-shrink:0}
 .rbo-chat-input-area button:hover{background:#000}
 .rbo-chat-input-area button:disabled{opacity:0.4;cursor:not-allowed}
-@media (max-width:700px){.rbo-chat-toggle{right:14px;bottom:14px;width:48px;height:48px;font-size:20px}
+@media (max-width:700px){.rbo-chat-toggle{right:14px;bottom:14px;width:52px;height:52px;padding:0;justify-content:center;font-size:0;gap:0}
+  .rbo-chat-toggle i{width:46px;height:46px;font-size:15px}
   .rbo-chat-panel{right:14px;bottom:72px;width:calc(100vw - 28px);max-width:none}}
 </style>
 """
@@ -56,13 +58,16 @@ CHAT_INJECT_JS = """
   var chatOpen=false;
   var messages=[];
   var loading=false;
+  var svgIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+  var toggleOpenHtml='<i>'+svgIcon+'</i>\\u00D7';
+  var toggleClosedHtml='<i>'+svgIcon+'</i>Ask the Guide';
 
   function createWidget(){
     var toggle=document.createElement('button');
     toggle.className='rbo-chat-toggle';
     toggle.id='rbo-chat-btn';
     toggle.title='Ask the Guide';
-    toggle.textContent='\\uD83D\\uDCAC';
+    toggle.innerHTML=toggleClosedHtml;
     toggle.onclick=toggleChat;
 
     var panel=document.createElement('div');
@@ -98,7 +103,7 @@ CHAT_INJECT_JS = """
     sendBtn.addEventListener('click',sendChat);
     closeBtn.addEventListener('click',function(){
       panel.classList.remove('open');
-      toggle.textContent='\\uD83D\\uDCAC';
+      toggle.innerHTML=toggleClosedHtml;
       chatOpen=false;
     });
   }
@@ -109,10 +114,10 @@ CHAT_INJECT_JS = """
     chatOpen=!chatOpen;
     if(chatOpen){
       panel.classList.add('open');
-      toggle.textContent='\\u00D7';
+      toggle.innerHTML=toggleOpenHtml;
     }else{
       panel.classList.remove('open');
-      toggle.textContent='\\uD83D\\uDCAC';
+      toggle.innerHTML=toggleClosedHtml;
     }
   }
 
@@ -136,7 +141,7 @@ CHAT_INJECT_JS = """
     var body=document.getElementById('rbo-chat-body');
     var userMsg=document.createElement('div');
     userMsg.className='rbo-chat-msg user';
-    userMsg.innerHTML='<div class="rbo-bubble">'+escapeHtml(text)+'</div>';
+    userMsg.innerHTML='<div class="rbo-avatar"><img src="'+userAvatarUrl+'" alt=""></div><div class="rbo-bubble">'+escapeHtml(text)+'</div>';
     body.appendChild(userMsg);
     scrollToBottom();
 
