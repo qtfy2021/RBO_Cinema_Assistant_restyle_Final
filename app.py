@@ -50,7 +50,69 @@ document.querySelectorAll('a[href]').forEach(function(a){
 });
 })();</script>"""
 
-html_content = html_content.replace("</body>", link_fix_js + "</body>")
+float_fix_js = """<script>(function(){
+function init(){
+  var ctrl=document.querySelector('.ctrl');
+  var aiFab=document.getElementById('aiFab');
+  var aiPanel=document.getElementById('aiPanel');
+
+  if(ctrl&&aiFab){
+    ctrl.appendChild(aiFab);
+    aiFab.style.position='static';
+    aiFab.style.right='auto';
+    aiFab.style.bottom='auto';
+  }
+
+  var target=ctrl||aiFab;
+  if(!target)return;
+
+  target.style.position='absolute';
+  target.style.right='18px';
+  target.style.bottom='auto';
+  target.style.zIndex='50';
+
+  function update(){
+    var bh=target.offsetHeight;
+    try{
+      var ph=parent.window.innerHeight;
+      var ir=window.frameElement.getBoundingClientRect();
+      target.style.top=Math.max(18,ph-ir.top-bh-18)+'px';
+    }catch(e){
+      target.style.top=(window.innerHeight-bh-18+window.scrollY)+'px';
+    }
+  }
+
+  update();
+  window.addEventListener('scroll',update);
+  parent.window.addEventListener('scroll',update);
+  window.addEventListener('resize',update);
+  parent.window.addEventListener('resize',update);
+  setInterval(update,200);
+
+  if(aiPanel){
+    aiPanel.style.position='absolute';
+    function updatePanel(){
+      try{
+        var ir=window.frameElement.getBoundingClientRect();
+        var ph=parent.window.innerHeight;
+        aiPanel.style.top=Math.max(0,-ir.top)+'px';
+        aiPanel.style.height=ph+'px';
+      }catch(e){
+        aiPanel.style.top='0';
+        aiPanel.style.height=window.innerHeight+'px';
+      }
+    }
+    updatePanel();
+    parent.window.addEventListener('scroll',updatePanel);
+    parent.window.addEventListener('resize',updatePanel);
+    setInterval(updatePanel,200);
+  }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
+else init();
+})();</script>"""
+
+html_content = html_content.replace("</body>", link_fix_js + float_fix_js + "</body>")
 
 components.html(html_content, width="100%", height=1080, scrolling=True)
 
